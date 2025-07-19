@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rainbow Kit Test</title>
+    <script src="walletconnect-module/wallet-connect-service.js"></script>
+    <link rel="stylesheet" href="css/rainbow-kit.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .test-button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .test-button.primary { background: #007bff; color: white; }
+        .test-button.secondary { background: #6c757d; color: white; }
+        .test-button.danger { background: #dc3545; color: white; }
+        .test-button:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Rainbow Kit Integration Test</h1>
+        
+        <div id="status-container">
+            <div class="status info">Initializing Rainbow Kit...</div>
+        </div>
+        
+        <div class="button-group">
+            <button class="test-button primary rainbow-connect-btn">
+                <svg width="16" height="16" viewBox="0 0 22 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19.6399 11.7607V14.2008C19.6399 15.3054 18.7445 16.2008 17.6399 16.2008H3.39982C2.29527 16.2008 1.39985 15.3054 1.39982 14.2008L1.39948 3.80085C1.39944 2.69625 2.29488 1.80078 3.39948 1.80078H17.6399C18.7445 1.80078 19.6399 2.69621 19.6399 3.80078V6.1717M20.5999 11.7607H17.4799C16.0219 11.7607 14.8399 10.5787 14.8399 9.12066C14.8399 7.66263 16.0219 6.48067 17.4799 6.48067H20.5999V11.7607Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+                </svg>
+                Connect Wallet
+            </button>
+            <button class="test-button secondary" onclick="testDisconnect()">Disconnect</button>
+            <button class="test-button secondary" onclick="testSwitchChain()">Switch Chain</button>
+            <button class="test-button danger" onclick="testError()">Test Error</button>
+        </div>
+        
+        <div id="account-info" style="display: none;">
+            <h3>Account Information</h3>
+            <div id="account-details"></div>
+        </div>
+        
+        <div id="chain-info" style="display: none;">
+            <h3>Chain Information</h3>
+            <div id="chain-details"></div>
+        </div>
+    </div>
+
+    <script src="js/rainbow-kit-vanilla.js"></script>
+    <script>
+        // Test Rainbow Kit
+        let rainbowKit;
+        
+        function updateStatus(message, type = 'info') {
+            const container = document.getElementById('status-container');
+            container.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function updateAccountInfo(account) {
+            const container = document.getElementById('account-info');
+            const details = document.getElementById('account-details');
+            
+            if (account) {
+                details.innerHTML = `
+                    <p><strong>Address:</strong> ${account.address}</p>
+                    <p><strong>Connector:</strong> ${account.connector}</p>
+                `;
+                container.style.display = 'block';
+            } else {
+                container.style.display = 'none';
+            }
+        }
+        
+        function updateChainInfo(chain) {
+            const container = document.getElementById('chain-info');
+            const details = document.getElementById('chain-details');
+            
+            if (chain) {
+                details.innerHTML = `
+                    <p><strong>Name:</strong> ${chain.name}</p>
+                    <p><strong>ID:</strong> ${chain.id}</p>
+                    <p><strong>Network:</strong> ${chain.network}</p>
+                    <p><strong>Currency:</strong> ${chain.nativeCurrency.name} (${chain.nativeCurrency.symbol})</p>
+                `;
+                container.style.display = 'block';
+            } else {
+                container.style.display = 'none';
+            }
+        }
+        
+        async function testDisconnect() {
+            if (rainbowKit) {
+                try {
+                    await rainbowKit.disconnect();
+                    updateStatus('Disconnected successfully', 'success');
+                } catch (error) {
+                    updateStatus('Disconnect failed: ' + error.message, 'error');
+                }
+            }
+        }
+        
+        async function testSwitchChain() {
+            if (rainbowKit) {
+                try {
+                    const currentChain = rainbowKit.getChain();
+                    const chains = rainbowKit.getSupportedChains();
+                    const nextChain = chains.find(chain => chain.id !== currentChain?.id) || chains[0];
+                    
+                    await rainbowKit.switchChain(nextChain.id);
+                    updateStatus(`Switched to ${nextChain.name}`, 'success');
+                } catch (error) {
+                    updateStatus('Chain switch failed: ' + error.message, 'error');
+                }
+            }
+        }
+        
+        function testError() {
+            updateStatus('This is a test error message', 'error');
+        }
+        
+        // Initialize Rainbow Kit
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                updateStatus('Creating Rainbow Kit instance...', 'info');
+                
+                rainbowKit = new RainbowKitVanilla({
+                    projectId: '8d25d0acbe9473a58a17dff9f274e604',
+                    chains: [
+                        { id: 1, name: 'Ethereum', network: 'ethereum', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 } },
+                        { id: 137, name: 'Polygon', network: 'polygon', nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 } },
+                        { id: 56, name: 'BNB Smart Chain', network: 'bsc', nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 } }
+                    ]
+                });
+                
+                // Event listeners
+                rainbowKit.on('connect', (account) => {
+                    updateStatus('Connected successfully!', 'success');
+                    updateAccountInfo(account);
+                });
+                
+                rainbowKit.on('disconnect', () => {
+                    updateStatus('Disconnected', 'info');
+                    updateAccountInfo(null);
+                    updateChainInfo(null);
+                });
+                
+                rainbowKit.on('accountChanged', (account) => {
+                    updateStatus('Account changed', 'info');
+                    updateAccountInfo(account);
+                });
+                
+                rainbowKit.on('chainChanged', (chain) => {
+                    updateStatus(`Chain changed to ${chain.name}`, 'info');
+                    updateChainInfo(chain);
+                });
+                
+                rainbowKit.on('error', (error) => {
+                    updateStatus('Error: ' + error.message, 'error');
+                });
+                
+                // Set up connect button
+                const connectBtn = document.querySelector('.rainbow-connect-btn');
+                connectBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    try {
+                        updateStatus('Connecting...', 'info');
+                        await rainbowKit.connect();
+                    } catch (error) {
+                        updateStatus('Connection failed: ' + error.message, 'error');
+                    }
+                });
+                
+                updateStatus('Rainbow Kit initialized successfully!', 'success');
+                
+            } catch (error) {
+                updateStatus('Failed to initialize Rainbow Kit: ' + error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html> 

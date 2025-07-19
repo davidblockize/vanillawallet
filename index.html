@@ -5,6 +5,7 @@
 	<title>Zeropad</title>
 	<meta charset="UTF-8">
 	<script src="walletconnect-module/wallet-connect-service.js"></script>
+	<link rel="stylesheet" href="css/rainbow-kit.css">
 	<meta name="format-detection" content="telephone=no">
 	<!-- preloader -->
 	<style>
@@ -106,7 +107,7 @@
 				<a href="/" class="header__logo">
 					<img src="img/logo.svg" alt="logo Zeropad">
 				</a>
-				<a  href="#" class="header__link connect-wallet-btn">
+				<a  href="#" class="header__link connect-wallet-btn rainbow-connect-btn">
 					<svg width="22" height="18" viewBox="0 0 22 18" fill="none" xmlns="http://www.w3.org/2000/svg">
 						<path d="M19.6399 11.7607V14.2008C19.6399 15.3054 18.7445 16.2008 17.6399 16.2008H3.39982C2.29527 16.2008 1.39985 15.3054 1.39982 14.2008L1.39948 3.80085C1.39944 2.69625 2.29488 1.80078 3.39948 1.80078H17.6399C18.7445 1.80078 19.6399 2.69621 19.6399 3.80078V6.1717M20.5999 11.7607H17.4799C16.0219 11.7607 14.8399 10.5787 14.8399 9.12066C14.8399 7.66263 16.0219 6.48067 17.4799 6.48067H20.5999V11.7607Z" stroke="white" stroke-width="2" stroke-linejoin="round"></path>
 					</svg>
@@ -167,7 +168,7 @@
 							<div class="how__text">NFT is instantly tradable. No setup, no fees.</div>
 						</div>
 					</div>
-					<button type="button"  class="how__link link connect-wallet-btn">Connect wallet</button>
+					<button type="button"  class="how__link link connect-wallet-btn rainbow-connect-btn">Connect wallet</button>
 				</div>
 			</section>
 			<div class="block-rotate">
@@ -1550,20 +1551,37 @@ function hideErrorMessage() {
   }
   
 
+  // Rainbow Kit Integration - Override existing connect wallet logic
   const connectWalletBtns = document.querySelectorAll('.connect-wallet-btn');
   connectWalletBtns.forEach(btn => {
 	  btn.addEventListener('click', async (event) => {
-
-		  const sessionId = getCookie('session_id');
-		  console.log(sessionId)
-		  if (sessionId) {
-			  const handled = await checkTwitterStatusAndHandle();
-			  if (handled) return;
-
-			  return;
+		  event.preventDefault();
+		  
+		  // Check if Rainbow Kit is available
+		  if (window.rainbowKit) {
+			  try {
+				  await window.rainbowKit.connect();
+			  } catch (error) {
+				  console.error('Rainbow Kit connection failed:', error);
+				  // Fallback to original logic if Rainbow Kit fails
+				  const sessionId = getCookie('session_id');
+				  if (sessionId) {
+					  const handled = await checkTwitterStatusAndHandle();
+					  if (handled) return;
+					  return;
+				  }
+				  connectWallet();
+			  }
+		  } else {
+			  // Fallback to original logic if Rainbow Kit is not loaded
+			  const sessionId = getCookie('session_id');
+			  if (sessionId) {
+				  const handled = await checkTwitterStatusAndHandle();
+				  if (handled) return;
+				  return;
+			  }
+			  connectWallet();
 		  }
-
-		  connectWallet();
 	  });
   });
   
@@ -1574,13 +1592,10 @@ function hideErrorMessage() {
   
   </script>
   
-
-
-
-
-
-
-	
+  <!-- Rainbow Kit Integration -->
+  <script src="js/rainbow-kit-vanilla.js"></script>
+  <script src="js/rainbow-kit-example.js"></script>
+  
 </body>
 
 </html>
